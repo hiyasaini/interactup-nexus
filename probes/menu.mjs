@@ -1,0 +1,13 @@
+import { chromium } from "playwright";
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const p = await b.newPage({ viewport: { width: 768, height: 1024 } });
+p.on("console", m => m.type()==="error" && console.log("err", m.text().slice(0,200)));
+p.on("pageerror", e => console.log("pageerror", e.message));
+await p.goto("http://localhost:3200/about", { waitUntil: "load" });
+const btn = p.getByRole("button", { name: "Open menu" });
+console.log("btn count", await btn.count());
+await btn.click();
+await p.waitForTimeout(800);
+console.log("expanded", await p.locator("button[aria-controls=mobile-nav]").getAttribute("aria-expanded"), "nav", await p.locator("#mobile-nav").count());
+await p.screenshot({ path: "/tmp/menu.png" });
+await b.close();

@@ -1,0 +1,15 @@
+import { chromium } from "playwright";
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await p.goto("http://localhost:3200/impact", { waitUntil: "load" });
+await p.waitForSelector("#reels-h");
+await p.evaluate(() => { const el = document.getElementById("reels-h"); window.scrollBy(0, el.getBoundingClientRect().top - 90); });
+await p.evaluate(() => document.querySelectorAll("video").forEach((v) => { v.src = "http://localhost:3999/reel.mp4#t=1.5"; }));
+await p.waitForTimeout(2500);
+console.log(JSON.stringify(await p.evaluate(() => [...document.querySelectorAll("video")].slice(0, 2).map((v) => ({ rs: v.readyState, w: v.videoWidth, d: v.duration, err: v.error?.code })))));
+console.log("duration badges:", await p.locator("text=/^0:1[12]$/").count());
+await p.locator("ul[aria-label='Video reels'] button").nth(1).hover();
+await p.waitForTimeout(1200);
+console.log("hover preview playing:", await p.evaluate(() => { const v = document.querySelectorAll("ul[aria-label='Video reels'] video")[1]; return !v.paused && v.currentTime > 0; }));
+await p.screenshot({ path: "/tmp/pg_reels.png" });
+await b.close();

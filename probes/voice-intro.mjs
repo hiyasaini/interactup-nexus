@@ -1,0 +1,16 @@
+import { chromium } from "playwright";
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await p.goto("http://localhost:3200/voice?render=3d", { waitUntil: "load" });
+await p.evaluate(() => { const el = document.querySelector("[aria-label^='Studio microphone']"); window.scrollBy(0, el.getBoundingClientRect().top - 90); });
+await p.waitForTimeout(3000);
+await p.getByRole("button", { name: "Test your microphone" }).click();
+await p.waitForTimeout(4000);
+await p.screenshot({ path: "/tmp/pg_voicecheck.png" });
+const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await q.goto("http://localhost:3200/?render=2d", { waitUntil: "load" });
+await q.waitForTimeout(2500);
+await q.screenshot({ path: "/tmp/pg_intro_waiting.png" });
+await q.waitForTimeout(8500);
+await q.screenshot({ path: "/tmp/pg_intro_lines.png" });
+await b.close();

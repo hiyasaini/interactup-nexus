@@ -1,0 +1,11 @@
+import { chromium } from "playwright";
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+await p.goto("http://localhost:3200/", { waitUntil: "load" });
+const g = p.locator("svg g[role=button]").first();
+await g.scrollIntoViewIfNeeded(); await p.waitForTimeout(800);
+const names = await p.locator("svg g[role=button]").evaluateAll((els) => els.slice(6, 9).map((e) => e.textContent));
+console.log("names from content:", names);
+const svg = p.locator("svg:has(g[role=button])").first();
+await svg.screenshot({ path: "/tmp/pulse.png" });
+await b.close();

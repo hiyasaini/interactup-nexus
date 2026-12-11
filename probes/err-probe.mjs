@@ -1,0 +1,13 @@
+import { chromium } from "playwright";
+import fs from "node:fs";
+const img = fs.readFileSync("/tmp/test.jpg");
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+p.on("pageerror", (e) => console.log("ERR", e.message, e.stack?.split("\n").slice(0,4).join(" | ")));
+p.on("console", (m) => m.type() === "error" && console.log("CON", m.text().slice(0, 400)));
+await p.route("**/_next/image**", async (r) => { await new Promise((ok) => setTimeout(ok, 3000)); await r.fulfill({ status: 200, contentType: "image/jpeg", body: img }); });
+await p.goto("http://localhost:3200/impact?render=3d", { waitUntil: "load" });
+const top = await p.evaluate(() => document.querySelector("section[aria-label^='Cinematic']")?.offsetTop ?? 0);
+await p.evaluate((y) => window.scrollTo(0, y), top + 700);
+await p.waitForTimeout(6000);
+await b.close();

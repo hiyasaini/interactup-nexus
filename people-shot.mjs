@@ -1,0 +1,12 @@
+import { chromium } from "playwright";
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await p.goto("http://localhost:3200/people?render=3d", { waitUntil: "load" });
+await p.getByRole("button", { name: "Early Stage Founder or Entrepreneur" }).click();
+await p.getByRole("button", { name: "Pitching Startups and Raising Venture Funding" }).click();
+await p.getByRole("button", { name: "Highly consistent: Active weekly meetings" }).click();
+await p.getByRole("button", { name: "Show my circle" }).click();
+const el = await p.$("[role=group]:has(canvas)"); await el?.scrollIntoViewIfNeeded();
+await p.waitForTimeout(6000);
+await el?.screenshot({ path: "tests/screens/stage_people.png" });
+await b.close();

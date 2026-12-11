@@ -1,0 +1,10 @@
+import { chromium } from "playwright";
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await p.goto("http://localhost:3200/impact?render=3d", { waitUntil: "load" });
+await p.waitForTimeout(2000);
+await p.screenshot({ path: "tests/screens/impact_restored_top.png" });
+await p.evaluate(() => window.scrollTo(0, document.querySelector("section[aria-label^='Cinematic']")?.offsetTop + 900));
+await p.waitForTimeout(4000);
+await p.screenshot({ path: "tests/screens/impact_restored_cinema.png" });
+await b.close();

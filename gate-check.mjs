@@ -1,0 +1,30 @@
+// Intro sound gate + lifecycle checks. Simulates a browser that blocks audio until the first click.
+import { chromium } from "playwright";
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const strictAudio = () => {
+  window.__gest = false;
+  addEventListener("pointerdown", () => { window.__gest = true; }, true);
+  const desc = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, "state");
+  Object.defineProperty(BaseAudioContext.prototype, "state", { get() { return window.__gest ? desc.get.call(this) : "suspended"; } });
+};
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
+await ctx.addInitScript(strictAudio);
+const p = await ctx.newPage();
+await p.goto("http://localhost:3200/?render=2d", { waitUntil: "load" });
+await p.waitForTimeout(2000);
+console.log("1 blocked autoplay → gate:", await p.getAttribute("section[data-intro]", "data-intro"));
+await p.screenshot({ path: "tests/screens/intro_gate.png" });
+await p.getByRole("button", { name: "Enter with sound" }).click();
+await p.waitForTimeout(400);
+console.log("2 after Enter with sound:", await p.getAttribute("section[data-intro]", "data-intro"), "· sound control:", await p.getAttribute("header button[aria-haspopup=dialog]", "aria-label"));
+await p.waitForSelector('section[data-stage="6"]', { timeout: 60000 });
+console.log("3 intro completes:", await p.getAttribute("section[data-intro]", "data-intro"));
+await p.getByRole("link", { name: /DISCOVER INTERACTUP/ }).click();
+await p.waitForURL("**/about"); await p.waitForTimeout(500);
+await p.getByRole("link", { name: "InteractUp home" }).click();
+await p.waitForURL("http://localhost:3200/"); await p.waitForTimeout(1500);
+console.log("4 back to Home via navigation (no replay):", await p.getAttribute("section[data-intro]", "data-intro"));
+await p.reload({ waitUntil: "load" }); await p.waitForTimeout(1500);
+console.log("5 refresh replays the intro:", await p.getAttribute("section[data-intro]", "data-intro"));
+await ctx.close();
+await b.close();
