@@ -13,7 +13,7 @@ const ConstellationScene = dynamic(() => import("@/components/3d/scenes/Constell
 type M = CommitteeMember & { bio?: string | null; photo?: string | null };
 
 /** Official portraits are large PNGs; they load straight from interactup.in (the optimiser could time out on them). */
-const optimisable = (src: string) => src.startsWith("https://www.interactup.in/assets/");
+const optimisable = (src: string) => /^https:\/\/(www\.)?interactup\.in\/assets\//.test(src);
 
 const ROLE_ACCENT: Record<string, string> = { President: "#B48CFF", "General Secretary": "#38D9F5", "Core Member": "#FF914D" };
 

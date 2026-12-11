@@ -315,3 +315,11 @@ Set `CHROME_PATH` if Playwright's bundled Chromium is not installed. Results: `d
   by projecting its extreme points; fog follows the camera distance so it never dims.
 - Tests: e2e 136/136, e2e-release 79/79, visual 38/38. Probes: tests/probes/three-fixes.mjs (42 audio voices
   started while scrolling the journey), tests/probes/mindfit.mjs.
+
+### Image fixes found while recording the walkthrough (10 Dec 2026, night)
+- Official images now load from `https://interactup.in/…` directly (`www.` redirects there, costing a round trip);
+  both hosts are allowed in `images.remotePatterns`.
+- Next.js 16 only accepts image quality 75 by default: the Leadership gallery (q=78) and the Impact journey (q=70)
+  were requesting rejected sizes. Both now use q=75.
+- The Impact journey falls back to the original image (interactup.in sends `Access-Control-Allow-Origin: *`) if the
+  optimiser is unavailable, as the Leadership gallery already did.

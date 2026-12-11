@@ -14,12 +14,12 @@ export interface CommitteeMember {
   verified: false;
   /** The member's tagline on the official committee page, e.g. "Meticulous Planner | Operational Anchor". */
   tagline?: string;
-  /** Official portrait (https://www.interactup.in/assets/images/committee/…), when one is published. */
+  /** Official portrait (https://interactup.in/assets/images/committee/…), when one is published. */
   photo?: string | null;
 }
 
 const T = "2026–2027";
-const PHOTO = (file: string) => `https://www.interactup.in/assets/images/committee/${file}.png`;
+const PHOTO = (file: string) => `https://interactup.in/assets/images/committee/${file}.png`;
 const m = (name: string, role: CommitteeMember["role"], tagline: string, photo = true): CommitteeMember => ({
   id: name.toLowerCase(),
   name,

@@ -13,7 +13,7 @@ const PLACEHOLDER = new THREE.Color("#13224a");
 const WHITE = new THREE.Color("#ffffff");
 
 /** Same-origin URL through Next's image optimiser, so WebGL can use the official photos as textures. */
-const textureUrl = (src: string) => `/_next/image?url=${encodeURIComponent(src)}&w=640&q=70`;
+const textureUrl = (src: string) => `/_next/image?url=${encodeURIComponent(src)}&w=640&q=75`;
 
 function Photo({ item, i, progressZ }: { item: CinemaItem; i: number; progressZ: React.RefObject<number> }) {
   const [tex, setTex] = useState<THREE.Texture | null>(null);
@@ -25,13 +25,17 @@ function Photo({ item, i, progressZ }: { item: CinemaItem; i: number; progressZ:
   const shownAt = useRef<number | null>(null); // clock time the photo started developing
   useEffect(() => {
     let alive = true;
-    new THREE.TextureLoader().load(textureUrl(item.src), (t) => {
+    const done = (t: THREE.Texture) => {
       if (!alive) { t.dispose(); return; }
       t.colorSpace = THREE.SRGBColorSpace;
       const img = t.image as HTMLImageElement;
       if (img?.width) setAspect(img.width / img.height);
       setTex(t);
-    }, undefined, () => {}); // on failure the framed placeholder stays
+    };
+    // the small optimised copy first; if the optimiser is unavailable, the original (interactup.in allows CORS)
+    new THREE.TextureLoader().load(textureUrl(item.src), done, undefined, () => {
+      if (alive) new THREE.TextureLoader().setCrossOrigin("anonymous").load(item.src, done, undefined, () => {}); // both failed: the framed placeholder stays
+    });
     return () => { alive = false; };
   }, [item.src]);
   useEffect(() => () => tex?.dispose(), [tex]);

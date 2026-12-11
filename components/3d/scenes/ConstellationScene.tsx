@@ -73,7 +73,7 @@ const loadImage = (src: string, cors: boolean, ms: number) => new Promise<HTMLIm
  */
 async function portraitTexture(url: string, px: number): Promise<THREE.Texture | null> {
   const tries: [string, boolean, number][] = [
-    [`/_next/image?url=${encodeURIComponent(url)}&w=${px >= 480 ? 640 : 384}&q=78`, false, 8000],
+    [`/_next/image?url=${encodeURIComponent(url)}&w=${px >= 480 ? 640 : 384}&q=75`, false, 8000],
     [url, true, 12000],
   ];
   for (const [src, cors, ms] of tries) {

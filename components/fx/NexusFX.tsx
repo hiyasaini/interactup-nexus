@@ -1,5 +1,6 @@
 "use client";
 
+import { anySceneVisible } from "@/components/3d/engine/sceneVisibility";
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
@@ -54,7 +55,7 @@ export function NexusFX() {
     let raf = 0, fxRaf = 0, running = true;
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.25); // tiny stars and hairlines: extra pixels add cost, not detail
       W = window.innerWidth; H = window.innerHeight;
       for (const c of [bg, fx]) { c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px"; }
       bctx.setTransform(dpr, 0, 0, dpr, 0, 0); fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -79,9 +80,11 @@ export function NexusFX() {
     };
 
     /* ----- background constellation ----- */
+    const bands: number[][] = [[], [], [], []];
     const drawBg = () => {
       bctx.clearRect(0, 0, W, H);
       const LINK = 125;
+      for (const b of bands) b.length = 0;
       for (let i = 0; i < parts.length; i++) {
         const p = parts[i];
         if (!reduce) {
@@ -95,12 +98,17 @@ export function NexusFX() {
         }
         for (let j = i + 1; j < parts.length; j++) {
           const q = parts[j], dx = p.x - q.x, dy = p.y - q.y, d = dx * dx + dy * dy;
-          if (d < LINK * LINK) {
-            bctx.strokeStyle = `rgba(56,217,245,${0.09 * (1 - Math.sqrt(d) / LINK)})`;
-            bctx.lineWidth = 0.7; bctx.beginPath(); bctx.moveTo(p.x, p.y); bctx.lineTo(q.x, q.y); bctx.stroke();
-          }
+          if (d < LINK * LINK) { const b = Math.min(3, Math.floor((Math.sqrt(d) / LINK) * 4)); bands[b].push(p.x, p.y, q.x, q.y); }
         }
         bctx.fillStyle = `rgba(${p.c},0.55)`; bctx.beginPath(); bctx.arc(p.x, p.y, p.r, 0, 7); bctx.fill();
+      }
+      bctx.lineWidth = 0.7;
+      for (let k = 0; k < 4; k++) {
+        const b = bands[k]; if (!b.length) continue;
+        bctx.strokeStyle = `rgba(56,217,245,${(0.09 * (1 - (k + 0.5) / 4)).toFixed(3)})`;
+        bctx.beginPath();
+        for (let m = 0; m < b.length; m += 4) { bctx.moveTo(b[m], b[m + 1]); bctx.lineTo(b[m + 2], b[m + 3]); }
+        bctx.stroke();
       }
       if (mouse.active && fine && !reduce) {
         // the visitor is a node: link to nearby stars …
@@ -150,9 +158,11 @@ export function NexusFX() {
       }
     };
 
+    let lastBg = 0, fxDirty = true;
     const loop = (t: number) => {
       if (!running) return;
-      drawBg(); drawFx(t);
+      if (!anySceneVisible() && t - lastBg > 32) { lastBg = t; drawBg(); } // ~30 fps drift; paused while a 3D scene has the GPU
+      if (mouse.active || bursts.length) { drawFx(t); fxDirty = true; } else if (fxDirty) { fctx.clearRect(0, 0, W, H); fxDirty = false; }
       const c = cursorRef.current;
       if (c && fine && !reduce) {
         cur.x += (mouse.x - cur.x) * 0.22; cur.y += (mouse.y - cur.y) * 0.22; cur.s += (cur.ts - cur.s) * 0.2;
@@ -163,7 +173,7 @@ export function NexusFX() {
     const fxOnly = (t: number) => { drawFx(t); if (bursts.length) fxRaf = requestAnimationFrame(fxOnly); else fctx.clearRect(0, 0, W, H); };
 
     /* ----- events ----- */
-    let lastRefresh = 0;
+    let lastRefresh = 0, lastScrollRefresh = 0;
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
       mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
@@ -197,7 +207,8 @@ export function NexusFX() {
     const onScroll = () => {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       if (barRef.current) barRef.current.style.transform = `scaleX(${max > 0 ? window.scrollY / max : 0})`;
-      refreshTargets.current();
+      const now = performance.now(); // measuring every button on every scroll event forced a layout per event
+      if (now - lastScrollRefresh > 250) { lastScrollRefresh = now; requestAnimationFrame(() => refreshTargets.current()); }
     };
     const onVis = () => {
       running = document.visibilityState === "visible" && !reduce;

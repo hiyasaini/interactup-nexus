@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   images: {
     formats: ["image/avif", "image/webp"],
-    remotePatterns: [{ protocol: "https", hostname: "www.interactup.in", pathname: "/assets/**" }],
+    remotePatterns: [{ protocol: "https", hostname: "interactup.in", pathname: "/assets/**" }, { protocol: "https", hostname: "www.interactup.in", pathname: "/assets/**" }],
   },
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];

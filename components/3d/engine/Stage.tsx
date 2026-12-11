@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { detectRenderMode, type RenderMode } from "./renderMode";
+import { sceneShown } from "./sceneVisibility";
 
 /**
  * Host for any NEXUS 3D scene.
@@ -41,7 +42,7 @@ export function Stage({
       const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number };
       tid = window.setTimeout(() => { if (w.requestIdleCallback) idle = w.requestIdleCallback(() => setNear(true), { timeout: 700 }); else setNear(true); }, 60);
     };
-    const ioNear = new IntersectionObserver(([e]) => { if (e.isIntersecting) { ioNear.disconnect(); later(); } }, { rootMargin: "300px" });
+    const ioNear = new IntersectionObserver(([e]) => { if (e.isIntersecting) { ioNear.disconnect(); later(); } }, { rootMargin: "900px" }); // start loading well before it scrolls into view
     const ioVis = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0 });
     ioNear.observe(el); ioVis.observe(el);
     const onVis = () => setVisible(document.visibilityState === "visible" && el.getBoundingClientRect().bottom > 0);
@@ -49,6 +50,8 @@ export function Stage({
     return () => { clearTimeout(tid); (window as Window & { cancelIdleCallback?: (n: number) => void }).cancelIdleCallback?.(idle); ioNear.disconnect(); ioVis.disconnect(); document.removeEventListener("visibilitychange", onVis); };
   }, []);
 
+  const live = visible && near && mode !== "2d" && mode !== "pending";
+  useEffect(() => { if (!live) return; sceneShown(true); return () => sceneShown(false); }, [live]);
   return (
     <div ref={ref} className={`relative ${className}`} role="group" aria-label={label}>
       {mode === "2d" && fallback}

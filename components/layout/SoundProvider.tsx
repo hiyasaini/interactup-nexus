@@ -193,6 +193,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, [engine]);
 
   const play = useCallback((cue: Cue, o: { note?: number; pan?: number } = {}) => {
+    (window as unknown as { __nexusCues?: { cue: Cue; o: typeof o }[] }).__nexusCues?.push({ cue, o }); // capture mode only
     if (!prefsRef.current.fx) return;
     const n = SCALE[Math.max(0, Math.min(SCALE.length - 1, o.note ?? 5))];
     const pan = o.pan ?? 0;
@@ -361,6 +362,17 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       }
     }
   }, [voice, sweep, engine, narrate, loadNarration]);
+
+  // Sound capture for producing the walkthrough video's soundtrack. Off unless this browser session sets
+  // sessionStorage "nexus:sound-capture" = "1": then every cue is logged and the engine can be replayed offline.
+  useEffect(() => {
+    let on = false;
+    try { on = sessionStorage.getItem("nexus:sound-capture") === "1"; } catch {}
+    if (!on) return;
+    const w = window as unknown as { __nexusCues?: { cue: Cue; o: { note?: number; pan?: number } }[]; __nexusPlay?: typeof play };
+    w.__nexusCues = w.__nexusCues ?? [];
+    w.__nexusPlay = play;
+  }, [play]);
 
   const playNode = useCallback((i: number) => {
     if (!prefsRef.current.fx) return;

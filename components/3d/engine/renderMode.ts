@@ -20,6 +20,7 @@ export function detectRenderMode(): RenderMode {
     if (forced === "3d") return (cached = window.innerWidth < 768 ? "low" : "high");
   } catch {}
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return (cached = "2d");
+  let integrated = false;
   try {
     const c = document.createElement("canvas");
     const gl = (c.getContext("webgl2") || c.getContext("webgl")) as WebGLRenderingContext | null;
@@ -28,10 +29,14 @@ export function detectRenderMode(): RenderMode {
     const renderer = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
     gl.getExtension("WEBGL_lose_context")?.loseContext();
     if (/swiftshader|llvmpipe|software|basic render/i.test(renderer)) return (cached = "2d");
+    // Integrated laptop graphics (Intel Iris/UHD/HD, AMD Radeon "Graphics" APUs) share memory with the CPU:
+    // they run the scenes smoothly at the lighter setting (lower resolution, no bloom pass, no shadows).
+    integrated = /intel|iris|uhd graphics|hd graphics|radeon\(tm\) graphics|radeon graphics|vega \d+ graphics/i.test(renderer)
+      && !/nvidia|geforce|rtx|quadro|radeon rx|radeon pro|arc a\d/i.test(renderer);
   } catch {
     return (cached = "2d");
   }
   const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
   const weak = (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4 || nav.connection?.saveData;
-  return (cached = window.innerWidth < 768 || weak ? "low" : "high");
+  return (cached = window.innerWidth < 768 || weak || integrated ? "low" : "high");
 }

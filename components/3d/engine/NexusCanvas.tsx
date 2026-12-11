@@ -1,6 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { PerformanceMonitor } from "@react-three/drei";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -39,13 +40,17 @@ export function NexusCanvas({
   // so mounting a scene does not freeze the page; the canvas fades in once it can draw.
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
+  // If this device can't hold a smooth frame rate, step down once: native resolution and no bloom pass.
+  const [lean, setLean] = useState(false);
+  const desktop = typeof window !== "undefined" && window.innerWidth >= 768;
+  const dpr: [number, number] = lean ? [1, 1] : quality === "high" ? [1, 1.75] : [1, 1.25];
   return (
     <div className={`${className} transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`} aria-hidden>
       <Canvas
-        dpr={quality === "high" ? [1, 1.75] : [1, 1.25]}
+        dpr={dpr}
         shadows={shadows ? "percentage" : false} /* PCFSoftShadowMap was removed in three r18x; PCF is the soft path now */
         camera={{ position: camera, fov, near: 0.1, far: 120 }}
-        gl={{ antialias: quality === "high", alpha: true, powerPreference: "high-performance" }}
+        gl={{ antialias: quality === "high" || desktop, alpha: true, powerPreference: "high-performance" }}
         frameloop={!ready || paused || navigating ? "never" : "always"}
         onCreated={({ gl }) => {
           // The bloom pass renders opaque, so clear to the page colour; edges are feathered by the host.
@@ -57,7 +62,8 @@ export function NexusCanvas({
         {environment && <LocalEnvironment />}
         {lights && <StageLights rim={rim} fill={fill} shadows={shadows} />}
         {children}
-        {bloom && quality === "high" && <SoftBloom />}
+        {bloom && quality === "high" && !lean && <SoftBloom />}
+        <PerformanceMonitor bounds={() => [45, 120]} flipflops={1} onDecline={() => setLean(true)} />
         <Warmup onReady={onReady} />
       </Canvas>
     </div>

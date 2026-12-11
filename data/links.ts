@@ -21,8 +21,8 @@ export const OFFICIAL = {
   professionalsNonMbaForm: "https://forms.gle/LbWEk6DzjZNLBHP2A",
   startupGroupWhatsapp:
     "https://wa.me/918383848516?text=Hi!%20I'm%20interested%20in%20joining%20the%20InteractUp%20Start-Up%20Group.",
-  galleryBase: "https://www.interactup.in/assets/gallery/",
-  logo: "https://www.interactup.in/assets/images/logo.png",
+  galleryBase: "https://interactup.in/assets/gallery/",
+  logo: "https://interactup.in/assets/images/logo.png",
 } as const;
 
 /** Builds a pre-filled WhatsApp message to the official InteractUp number. */
