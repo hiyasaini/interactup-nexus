@@ -45,7 +45,7 @@ export function NexusCanvas({
   const desktop = typeof window !== "undefined" && window.innerWidth >= 768;
   const dpr: [number, number] = lean ? [1, 1] : quality === "high" ? [1, 1.75] : [1, 1.25];
   return (
-    <div className={`${className} transition-opacity duration-500 ${ready ? "opacity-100" : "opacity-0"}`} aria-hidden>
+    <div className={`${className} transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"}`} aria-hidden>
       <Canvas
         dpr={dpr}
         shadows={shadows ? "percentage" : false} /* PCFSoftShadowMap was removed in three r18x; PCF is the soft path now */
@@ -76,7 +76,7 @@ function Warmup({ onReady }: { onReady: () => void }) {
   useEffect(() => {
     let done = false;
     const go = () => { if (!done) { done = true; onReady(); } };
-    const safety = window.setTimeout(go, 1500);
+    const safety = window.setTimeout(go, 500); // never hold the scene back long: slow drivers compile on the first frames instead
     // wait one task so sibling effects (environment, lights) have attached
     const t = window.setTimeout(() => { gl.compileAsync(scene, camera).then(go, go); }, 0);
     return () => { done = true; clearTimeout(safety); clearTimeout(t); };
